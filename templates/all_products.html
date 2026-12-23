@@ -2,38 +2,230 @@
 {% load i18n %}
 
 {% block title %}{% trans "All Products" %}{% endblock %}
+{% block main_class %}flex-1 min-h-0 p-0{% endblock %}
+{% block footer %}{% endblock %}
+
 {% block extra_head %}
     <link rel="canonical" href="https://erikkytach.pythonanywhere.com" />
     <style>
-        /* Тонкий аккуратный скроллбар */
-        .yt-sidebar {
+        :root {
+            --nav-h: 64px;
+        }
+
+        .catalog-shell {
+            min-height: calc(100vh - var(--nav-h, 64px));
+            background-color: #f1f5f9;
+        }
+
+        .catalog-main {
+            min-height: calc(100vh - var(--nav-h, 64px));
+        }
+
+        .catalog-sticky-bar {
+            position: sticky;
+            top: var(--nav-h, 64px);
+            z-index: 20;
+            background-color: rgba(241, 245, 249, 0.94);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(203, 213, 225, 0.75);
+        }
+
+        /* Аккуратный скроллбар в стиле YouTube */
+        .yt-scroll {
             overflow-y: auto;
-            overscroll-behavior: contain;
+            overscroll-behavior-y: contain;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
             scrollbar-width: thin;
             scrollbar-color: transparent transparent;
-            transition: scrollbar-color 0.25s;
         }
-        .yt-sidebar:hover {
-            scrollbar-color: #d1d5db transparent;
+        .yt-scroll:hover {
+            scrollbar-color: #cbd5e1 transparent;
         }
-        .yt-sidebar::-webkit-scrollbar {
-            width: 5px;
-            background-color: transparent;
+        .yt-scroll::-webkit-scrollbar {
+            width: 6px;
+            background: transparent;
         }
-        .yt-sidebar::-webkit-scrollbar-thumb {
+        .yt-scroll::-webkit-scrollbar-thumb {
             background-color: transparent;
             border-radius: 9999px;
         }
-        .yt-sidebar:hover::-webkit-scrollbar-thumb {
-            background-color: #d1d5db;
+        .yt-scroll:hover::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
         }
 
-        /* Плавное сворачивание секций фильтра */
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* === Кнопка Filters в верхней полосе === */
+        #toolbar-filter-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            flex-shrink: 0;
+        }
+
+        /* === Затемнение фона (телефоны и планшеты) === */
+        #filter-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9000;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            opacity: 0;
+            transition: opacity 0.24s ease;
+        }
+        #filter-backdrop.is-mounting {
+            display: block;
+        }
+        #filter-backdrop.is-open {
+            display: block;
+            opacity: 1;
+        }
+
+        /* === Телефоны (< 640px): Bottom Sheet снизу === */
+        #filter-sidebar {
+            display: none;
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            top: auto;
+            height: 85vh;
+            height: 85dvh;
+            max-height: calc(100vh - 24px);
+            max-height: calc(100dvh - 24px);
+            width: 100%;
+            z-index: 9001;
+            flex-direction: column;
+            border-radius: 24px 24px 0 0;
+            background-color: #ffffff;
+            box-shadow: 0 -14px 44px rgba(15, 23, 42, 0.26);
+            overflow: hidden;
+            transform: translateY(100%);
+            transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+        }
+        #filter-sidebar.is-mounting {
+            display: flex;
+        }
+        #filter-sidebar.is-open {
+            display: flex;
+            transform: translateY(0);
+        }
+        #filter-sidebar .filter-sidebar-inner {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            background-color: #ffffff;
+        }
+
+        /* === Планшеты (640px – 1023px): Левая выездная шторка === */
+        @media (min-width: 640px) {
+            #filter-sidebar {
+                top: 0;
+                bottom: 0;
+                left: 0;
+                right: auto;
+                height: 100vh;
+                height: 100dvh;
+                max-height: none;
+                width: 348px;
+                max-width: 86vw;
+                border-radius: 0 22px 22px 0;
+                box-shadow: 12px 0 40px rgba(15, 23, 42, 0.2);
+                transform: translateX(-100%);
+            }
+            #filter-sidebar.is-open {
+                transform: translateX(0);
+            }
+        }
+
+        /* === ПК (>= 1024px): Пристыкованный сайдбар на всю высоту под шапкой === */
+        @media (min-width: 1024px) {
+            #filter-backdrop {
+                display: none !important;
+            }
+            #filter-sidebar {
+                display: flex !important;
+                position: sticky;
+                top: var(--nav-h, 64px);
+                left: auto;
+                right: auto;
+                bottom: auto;
+                height: calc(100vh - var(--nav-h, 64px));
+                max-height: none;
+                width: 288px;
+                max-width: none;
+                flex-shrink: 0;
+                z-index: 25;
+                border-radius: 0;
+                border-right: 1px solid #e2e8f0;
+                box-shadow: 2px 0 18px -10px rgba(15, 23, 42, 0.1);
+                transform: none !important;
+                opacity: 1;
+                transition: width 0.24s cubic-bezier(0.4, 0, 0.2, 1),
+                            opacity 0.2s ease,
+                            border-color 0.2s ease;
+            }
+            #filter-sidebar .filter-sidebar-inner {
+                width: 288px;
+            }
+            #catalog-layout.sidebar-collapsed #filter-sidebar {
+                width: 0;
+                border-right-color: transparent;
+                box-shadow: none;
+                opacity: 0;
+                pointer-events: none;
+            }
+
+            /* На ПК кнопка Filters в верхней полосе видна только когда сайдбар свёрнут */
+            #toolbar-filter-wrap {
+                display: none;
+            }
+            #catalog-layout.sidebar-collapsed #toolbar-filter-wrap {
+                display: flex;
+            }
+
+            /* Расширяем сетку при свёрнутом сайдбаре */
+            #catalog-layout.sidebar-collapsed #products-container {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+
+        @media (min-width: 1280px) {
+            #catalog-layout:not(.sidebar-collapsed) #filter-sidebar {
+                width: 300px;
+            }
+            #filter-sidebar .filter-sidebar-inner {
+                width: 300px;
+            }
+            #catalog-layout.sidebar-collapsed #products-container {
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+            }
+        }
+
+        @media (min-width: 1536px) {
+            #catalog-layout.sidebar-collapsed #products-container {
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+            }
+        }
+
+        /* === Плавное сворачивание секций === */
         .filter-content {
             display: grid;
             grid-template-rows: 1fr;
             opacity: 1;
-            transition: grid-template-rows 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+            transition: grid-template-rows 0.24s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease;
         }
         .filter-content-inner {
             overflow: hidden;
@@ -46,18 +238,19 @@
             transform: rotate(-180deg);
         }
 
-        /* Кастомные чекбоксы (не зависят от браузера и не обрезаются) */
+        /* === Контрастные чекбоксы === */
         .erizon-checkbox-box {
             width: 18px;
             height: 18px;
             border-radius: 6px;
-            border: 1.5px solid #d1d5db;
+            border: 1.5px solid #94a3b8;
             background-color: #ffffff;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
-            transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+            transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .erizon-checkbox-box svg {
             width: 11px;
@@ -69,45 +262,43 @@
             fill: none;
             opacity: 0;
             transform: scale(0.4);
-            transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transition: all 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
         .erizon-option:hover .erizon-checkbox-box {
-            border-color: #fb923c;
+            border-color: #f97316;
             background-color: #fff7ed;
         }
         .erizon-option input:checked + .erizon-checkbox-box {
             background-color: #f97316;
             border-color: #f97316;
-            box-shadow: 0 2px 6px rgba(249, 115, 22, 0.35);
+            box-shadow: 0 2px 6px rgba(249, 115, 22, 0.32);
         }
         .erizon-option input:checked + .erizon-checkbox-box svg {
             opacity: 1;
             transform: scale(1);
         }
-        .erizon-option input:focus-visible + .erizon-checkbox-box {
-            outline: 2px solid #fdba74;
-            outline-offset: 2px;
-        }
         .erizon-option input:checked ~ .erizon-option-label {
-            color: #111827;
+            color: #0f172a;
             font-weight: 600;
         }
-        .erizon-option:has(input:checked) {
-            background-color: rgba(255, 247, 237, 0.9);
+        .erizon-option.is-checked {
+            background-color: #ffffff;
+            border-color: #fed7aa;
+            box-shadow: 0 1px 3px rgba(249, 115, 22, 0.1);
         }
 
-        /* Кастомные radio-кнопки для сортировки */
+        /* === Контрастные radio-кнопки === */
         .erizon-radio-dot {
             width: 18px;
             height: 18px;
             border-radius: 9999px;
-            border: 1.5px solid #d1d5db;
+            border: 1.5px solid #94a3b8;
             background-color: #ffffff;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
-            transition: all 0.18s ease;
+            transition: all 0.16s ease;
         }
         .erizon-radio-dot::after {
             content: "";
@@ -116,33 +307,29 @@
             border-radius: 9999px;
             background-color: #ffffff;
             transform: scale(0);
-            transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
         .erizon-sort-option:hover .erizon-radio-dot {
-            border-color: #fb923c;
+            border-color: #f97316;
         }
         .erizon-sort-option input:checked + .erizon-radio-dot {
             border-color: #f97316;
             background-color: #f97316;
-            box-shadow: 0 2px 6px rgba(249, 115, 22, 0.35);
+            box-shadow: 0 2px 6px rgba(249, 115, 22, 0.32);
         }
         .erizon-sort-option input:checked + .erizon-radio-dot::after {
             transform: scale(1);
         }
-        .erizon-sort-option input:focus-visible + .erizon-radio-dot {
-            outline: 2px solid #fdba74;
-            outline-offset: 2px;
-        }
         .erizon-sort-option input:checked ~ .erizon-option-label {
-            color: #111827;
+            color: #0f172a;
             font-weight: 600;
         }
-        .erizon-sort-option:has(input:checked) {
-            background-color: rgba(255, 247, 237, 0.95);
-            border-color: rgba(253, 186, 116, 0.65);
+        .erizon-sort-option.is-checked {
+            background-color: #ffffff;
+            border-color: #fed7aa;
+            box-shadow: 0 1px 4px rgba(249, 115, 22, 0.12);
         }
 
-        /* Убираем стрелочки у числовых полей цены */
         .price-input::-webkit-outer-spin-button,
         .price-input::-webkit-inner-spin-button {
             -webkit-appearance: none;
@@ -151,453 +338,1013 @@
         .price-input {
             -moz-appearance: textfield;
         }
+
+        .mobile-sheet-footer {
+            padding-bottom: max(0.9rem, env(safe-area-inset-bottom));
+        }
     </style>
 {% endblock %}
 
 {% block content %}
-<div class="container mx-auto px-3 sm:px-6 py-5 sm:py-9 max-w-[1600px]">
-  <!-- Заголовок страницы -->
-  <div class="flex flex-col items-center justify-center text-center mb-5 sm:mb-9">
-    <h1 class="text-2xl sm:text-4xl font-extrabold text-gray-900 tracking-tight mb-1.5">
-      {% trans "Products on Erizon" %}
-    </h1>
-    <p class="text-xs sm:text-base text-gray-500 max-w-md">
-      {% trans "Find exactly what you need." %}
-    </p>
-  </div>
+<!-- Затемнение фона для мобильных и планшетов -->
+<div id="filter-backdrop" aria-hidden="true" onclick="window.erizonCloseFilters && window.erizonCloseFilters()"></div>
 
-  <!-- Мобильная кнопка фильтров -->
-  <div class="md:hidden mb-4">
-    <button id="open-filter-btn" type="button" class="w-full flex items-center justify-center gap-2.5 bg-white border border-gray-200/90 shadow-sm py-3 px-4 rounded-2xl text-gray-800 text-sm font-semibold hover:bg-gray-50 active:scale-[0.98] transition-all focus:outline-none" style="-webkit-tap-highlight-color: transparent;">
-      <svg class="w-4 h-4 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
-      <span>{% trans "Show Filters" %}</span>
-      <span id="mobile-filter-badge" class="hidden inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-orange-500 text-white text-[11px] font-bold">0</span>
-    </button>
-  </div>
+<div id="catalog-layout" class="catalog-shell flex items-start w-full">
 
-  <div class="flex flex-col md:flex-row gap-6 lg:gap-8 relative items-start">
+    <!-- ==================== ЛЕВЫЙ САЙДБАР / ШТОРКА / BOTTOM SHEET ==================== -->
+    <aside id="filter-sidebar" aria-label="{% trans 'Filters' %}">
+        <div class="filter-sidebar-inner">
 
-    <!-- Sidebar Filters -->
-    <aside id="mobile-filter-overlay" class="hidden md:block fixed inset-0 z-50 bg-gray-900/50 backdrop-blur-sm opacity-0 md:opacity-100 md:sticky md:top-24 md:max-h-[calc(100vh-7rem)] yt-sidebar md:w-[276px] md:shrink-0 md:z-auto md:bg-transparent md:backdrop-blur-none transition-opacity duration-200 md:pb-4">
-
-      <div id="mobile-filter-drawer" class="absolute left-0 top-0 bottom-0 w-[86%] max-w-[340px] h-full bg-white flex flex-col -translate-x-full md:translate-x-0 transition-transform duration-300 ease-out md:relative md:w-full md:max-w-none md:h-auto md:bg-white md:border md:border-gray-200/80 md:rounded-2xl md:shadow-[0_4px_24px_-8px_rgba(0,0,0,0.06)] shadow-2xl rounded-r-3xl md:rounded-2xl overflow-hidden">
-
-        <!-- Единая шапка фильтров -->
-        <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/60 shrink-0">
-          <div class="flex items-center gap-2">
-            <div class="w-7 h-7 rounded-lg bg-orange-500/10 text-orange-500 flex items-center justify-center">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
+            <!-- Ручка для свайпа вниз (только телефоны) -->
+            <div id="sheet-drag-handle" class="sm:hidden flex justify-center pt-3 pb-1.5 shrink-0 cursor-grab active:cursor-grabbing select-none" style="touch-action: none;">
+                <span class="w-11 h-1.5 rounded-full bg-slate-300"></span>
             </div>
-            <h2 class="text-base font-bold text-gray-900">{% trans "Filters" %}</h2>
-            <span id="desktop-filter-badge" class="hidden inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-orange-100 text-orange-600 text-[11px] font-bold">0</span>
-          </div>
 
-          <div class="flex items-center gap-2.5">
-            <a href="/all_products/" class="text-xs font-semibold text-orange-500 hover:text-orange-600 hover:bg-orange-50 px-2.5 py-1 rounded-lg transition-colors filter-reset-link">
-              {% trans "Clear all" %}
-            </a>
-            <button id="close-filter-btn" type="button" class="md:hidden text-gray-400 hover:text-gray-800 bg-gray-100 hover:bg-gray-200/80 p-1.5 rounded-full transition-colors focus:outline-none" style="-webkit-tap-highlight-color: transparent;">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-            </button>
-          </div>
+            <!-- Шапка панели фильтров -->
+            <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-200/85 shrink-0 bg-white">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 text-white shadow-sm shadow-orange-500/25 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+                        </svg>
+                    </div>
+                    <h2 class="text-[15px] font-bold text-slate-900 tracking-tight">{% trans "Filters" %}</h2>
+                    <span id="sidebar-filter-badge" class="hidden inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-bold">0</span>
+                </div>
+
+                <div class="flex items-center gap-1">
+                    <a href="/all_products/" class="no-loader filter-reset-link text-xs font-semibold text-orange-600 hover:bg-orange-50 px-2.5 py-1.5 rounded-lg transition-colors">
+                        {% trans "Clear all" %}
+                    </a>
+                    <!-- Свернуть сайдбар (только ПК) -->
+                    <button id="desktop-collapse-btn" type="button" onclick="window.erizonCollapseDesktopSidebar && window.erizonCollapseDesktopSidebar()" title="{% trans 'Filters' %}" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors focus:outline-none">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path>
+                        </svg>
+                    </button>
+                    <!-- Закрыть шторку (телефоны и планшеты) -->
+                    <button id="close-filter-btn" type="button" onclick="window.erizonCloseFilters && window.erizonCloseFilters()" class="lg:hidden text-slate-500 hover:text-slate-900 hover:bg-slate-100 p-1.5 rounded-full transition-colors focus:outline-none" aria-label="Close" style="-webkit-tap-highlight-color: transparent;">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Форма фильтров -->
+            <form action="/all_products/" method="GET" id="mainFilterForm" novalidate onsubmit="return window.erizonSubmitFilters ? window.erizonSubmitFilters(event) : true" class="no-loader flex-1 flex flex-col min-h-0">
+                <input type="hidden" name="searching_name" value="{{ searching_name|default:'' }}">
+
+                <div class="flex-1 yt-scroll p-3.5 space-y-3">
+
+                    <!-- 1. Сортировка -->
+                    <div class="filter-block bg-slate-50 border border-slate-200/85 rounded-2xl p-3" data-section="sorting">
+                        <button type="button" class="w-full flex items-center justify-between cursor-pointer filter-header select-none text-left group focus:outline-none" style="-webkit-tap-highlight-color: transparent;">
+                            <span class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 group-hover:text-slate-950 transition-colors">
+                                <svg class="w-3.5 h-3.5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path>
+                                </svg>
+                                {% trans "Sort By" %}
+                            </span>
+                            <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-transform duration-200 chevron-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div class="filter-content">
+                            <div class="filter-content-inner pt-2.5 space-y-1">
+                                <label class="erizon-sort-option relative flex items-center gap-2.5 cursor-pointer px-2.5 py-2 rounded-xl border border-transparent hover:bg-white/85 transition-all select-none {% if selected_sort == 'by_new' or not selected_sort %}is-checked{% endif %}">
+                                    <input type="radio" name="sort_by" value="by_new" class="filter-input sr-only" {% if selected_sort == 'by_new' or not selected_sort %}checked{% endif %}>
+                                    <span class="erizon-radio-dot"></span>
+                                    <span class="erizon-option-label text-[13.5px] text-slate-700">{% trans "Newest" %}</span>
+                                </label>
+                                <label class="erizon-sort-option relative flex items-center gap-2.5 cursor-pointer px-2.5 py-2 rounded-xl border border-transparent hover:bg-white/85 transition-all select-none {% if selected_sort == 'most_viewed' %}is-checked{% endif %}">
+                                    <input type="radio" name="sort_by" value="most_viewed" class="filter-input sr-only" {% if selected_sort == 'most_viewed' %}checked{% endif %}>
+                                    <span class="erizon-radio-dot"></span>
+                                    <span class="erizon-option-label text-[13.5px] text-slate-700">{% trans "Most Viewed" %}</span>
+                                </label>
+                                <label class="erizon-sort-option relative flex items-center gap-2.5 cursor-pointer px-2.5 py-2 rounded-xl border border-transparent hover:bg-white/85 transition-all select-none {% if selected_sort == 'most_sold' %}is-checked{% endif %}">
+                                    <input type="radio" name="sort_by" value="most_sold" class="filter-input sr-only" {% if selected_sort == 'most_sold' %}checked{% endif %}>
+                                    <span class="erizon-radio-dot"></span>
+                                    <span class="erizon-option-label text-[13.5px] text-slate-700">{% trans "Best Sellers" %}</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Диапазон цен -->
+                    <div class="filter-block bg-slate-50 border border-slate-200/85 rounded-2xl p-3" data-section="price">
+                        <button type="button" class="w-full flex items-center justify-between cursor-pointer filter-header select-none text-left group focus:outline-none" style="-webkit-tap-highlight-color: transparent;">
+                            <span class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 group-hover:text-slate-950 transition-colors">
+                                <svg class="w-3.5 h-3.5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path>
+                                </svg>
+                                {% trans "Price Range" %}
+                                <span data-section-badge="price" class="hidden inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold">1</span>
+                            </span>
+                            <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-transform duration-200 chevron-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div class="filter-content">
+                            <div class="filter-content-inner pt-3">
+                                <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                                    <div class="relative">
+                                        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold pointer-events-none">€</span>
+                                        <input type="number" inputmode="decimal" name="min_price" value="{{ min_price }}" placeholder="{% trans 'Min' %}" step="0.01" min="0" class="price-input w-full pl-6 pr-2 py-2 bg-white border border-slate-300/90 rounded-xl text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-all outline-none">
+                                    </div>
+                                    <span class="text-slate-400 font-semibold select-none">–</span>
+                                    <div class="relative">
+                                        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold pointer-events-none">€</span>
+                                        <input type="number" inputmode="decimal" name="max_price" value="{{ max_price }}" placeholder="{% trans 'Max' %}" step="0.01" min="0" class="price-input w-full pl-6 pr-2 py-2 bg-white border border-slate-300/90 rounded-xl text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-all outline-none">
+                                    </div>
+                                </div>
+                                <button type="submit" class="hidden lg:block w-full mt-2.5 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold tracking-wide hover:bg-orange-500 active:scale-[0.98] shadow-sm transition-all">
+                                    {% trans "Apply Price" %}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Бренды -->
+                    <div class="filter-block bg-slate-50 border border-slate-200/85 rounded-2xl p-3" data-section="brand">
+                        <button type="button" class="w-full flex items-center justify-between cursor-pointer filter-header select-none text-left group focus:outline-none" style="-webkit-tap-highlight-color: transparent;">
+                            <span class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 group-hover:text-slate-950 transition-colors">
+                                <svg class="w-3.5 h-3.5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path>
+                                </svg>
+                                {% trans "Brands" %}
+                                <span data-section-badge="brand" class="hidden inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold">0</span>
+                            </span>
+                            <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-transform duration-200 chevron-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div class="filter-content">
+                            <div class="filter-content-inner pt-2.5">
+                                {% if manufacturers|length > 6 %}
+                                <div class="relative mb-2">
+                                    <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                    </svg>
+                                    <input type="search" data-filter-search="brand-list" placeholder="{% trans 'Brands' %}..." class="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-300/90 rounded-xl text-slate-800 placeholder-slate-400 shadow-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all">
+                                </div>
+                                {% endif %}
+                                <div id="brand-list" data-collapsible-list="6" class="space-y-1">
+                                    {% for manufacturer in manufacturers %}
+                                    <label class="erizon-option relative flex items-center gap-2.5 cursor-pointer px-2.5 py-2 sm:py-1.5 rounded-xl border border-transparent hover:bg-white/85 transition-all select-none {% if manufacturer.id|stringformat:'s' in selected_manufacturers %}is-checked{% endif %}" data-filter-text="{{ manufacturer.name|lower }}">
+                                        <input type="checkbox" name="manufacturer_ids" value="{{ manufacturer.id }}" data-chip-label="{{ manufacturer.name }}" class="filter-input filter-checkbox sr-only" {% if manufacturer.id|stringformat:"s" in selected_manufacturers %}checked{% endif %}>
+                                        <span class="erizon-checkbox-box">
+                                            <svg viewBox="0 0 14 14"><path d="M2.5 7.5L5.5 10.5L11.5 3.5"></path></svg>
+                                        </span>
+                                        <span class="erizon-option-label text-[13.5px] text-slate-700 leading-snug truncate" title="{{ manufacturer.name }}">{{ manufacturer.name }}</span>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                                <button type="button" data-toggle-list="brand-list" data-more-label="{% trans 'Show more' %}" data-less-label="{% trans 'Show less' %}" class="hidden w-full mt-2 flex items-center justify-center gap-1.5 py-2 sm:py-1.5 px-3 rounded-xl bg-white border border-slate-200/90 text-xs font-semibold text-slate-700 hover:border-orange-300 hover:text-orange-600 shadow-sm transition-all select-none">
+                                    <span class="toggle-text"></span>
+                                    <svg class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200 toggle-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Категории -->
+                    <div class="filter-block bg-slate-50 border border-slate-200/85 rounded-2xl p-3" data-section="category">
+                        <button type="button" class="w-full flex items-center justify-between cursor-pointer filter-header select-none text-left group focus:outline-none" style="-webkit-tap-highlight-color: transparent;">
+                            <span class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 group-hover:text-slate-950 transition-colors">
+                                <svg class="w-3.5 h-3.5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
+                                </svg>
+                                {% trans "Categories" %}
+                                <span data-section-badge="category" class="hidden inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold">0</span>
+                            </span>
+                            <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-transform duration-200 chevron-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div class="filter-content">
+                            <div class="filter-content-inner pt-2.5">
+                                {% if categories|length > 6 %}
+                                <div class="relative mb-2">
+                                    <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                    </svg>
+                                    <input type="search" data-filter-search="category-list" placeholder="{% trans 'Categories' %}..." class="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-300/90 rounded-xl text-slate-800 placeholder-slate-400 shadow-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all">
+                                </div>
+                                {% endif %}
+                                <div id="category-list" data-collapsible-list="6" class="space-y-1">
+                                    {% for category in categories %}
+                                    <label class="erizon-option relative flex items-start gap-2.5 cursor-pointer px-2.5 py-2 sm:py-1.5 rounded-xl border border-transparent hover:bg-white/85 transition-all select-none {% if category.name in selected_categories %}is-checked{% endif %}" data-filter-text="{{ category.translated_name|lower }}">
+                                        <input type="checkbox" name="category_names" value="{{ category.name }}" data-chip-label="{{ category.translated_name }}" class="filter-input filter-checkbox sr-only" {% if category.name in selected_categories %}checked{% endif %}>
+                                        <span class="erizon-checkbox-box mt-0.5">
+                                            <svg viewBox="0 0 14 14"><path d="M2.5 7.5L5.5 10.5L11.5 3.5"></path></svg>
+                                        </span>
+                                        <span class="erizon-option-label text-[13.5px] text-slate-700 leading-snug">{{ category.translated_name }}</span>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                                <button type="button" data-toggle-list="category-list" data-more-label="{% trans 'Show more' %}" data-less-label="{% trans 'Show less' %}" class="hidden w-full mt-2 flex items-center justify-center gap-1.5 py-2 sm:py-1.5 px-3 rounded-xl bg-white border border-slate-200/90 text-xs font-semibold text-slate-700 hover:border-orange-300 hover:text-orange-600 shadow-sm transition-all select-none">
+                                    <span class="toggle-text"></span>
+                                    <svg class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200 toggle-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Копирайт внизу сайдбара (ПК) -->
+                    <div class="hidden lg:block pt-2 pb-3 text-center text-xs text-slate-400">
+                        © 2026 Erizon.
+                    </div>
+                </div>
+
+                <!-- Закреплённая нижняя панель действий для телефонов и планшетов -->
+                <div class="lg:hidden mobile-sheet-footer shrink-0 border-t border-slate-200 bg-white px-4 pt-3 flex items-center gap-2.5 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+                    <a href="/all_products/" class="no-loader filter-reset-link px-4 py-3 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 active:scale-[0.98] transition-all">
+                        {% trans "Clear all" %}
+                    </a>
+                    <button type="submit" id="mobile-apply-filters-btn" class="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white text-sm font-bold shadow-md shadow-orange-500/25 hover:from-orange-600 hover:to-orange-700 active:scale-[0.98] transition-all">
+                        <span>{% trans "Apply Filters" %}</span>
+                        <span id="mobile-apply-count" class="hidden inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-white/25 text-white text-xs font-bold">0</span>
+                    </button>
+                </div>
+            </form>
         </div>
-
-        <!-- Тело формы -->
-        <form action="/all_products/" method="GET" id="mainFilterForm" class="p-5 overflow-y-auto yt-sidebar flex-1 md:overflow-visible">
-          <input type="hidden" name="searching_name" value="{{ searching_name|default:'' }}">
-
-          <!-- Блок Сортировки -->
-          <div class="filter-block" data-section="sorting">
-            <button type="button" class="w-full flex items-center justify-between mb-3 cursor-pointer filter-header select-none text-left group focus:outline-none" style="-webkit-tap-highlight-color: transparent;">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 group-hover:text-gray-800 transition-colors">{% trans "Sort By" %}</h3>
-              <svg class="w-4 h-4 text-gray-400 group-hover:text-gray-700 transition-transform duration-200 chevron-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-            </button>
-            <div class="filter-content">
-              <div class="filter-content-inner">
-                <div class="space-y-1.5 pb-1">
-                  <label class="erizon-sort-option relative flex items-center gap-2.5 cursor-pointer px-2.5 py-2 rounded-xl border border-transparent hover:bg-gray-50 transition-all select-none">
-                    <input type="radio" name="sort_by" value="by_new" class="filter-input sr-only" {% if selected_sort == 'by_new' or not selected_sort %}checked{% endif %}>
-                    <span class="erizon-radio-dot"></span>
-                    <span class="erizon-option-label text-sm text-gray-700 transition-colors">{% trans "Newest" %}</span>
-                  </label>
-                  <label class="erizon-sort-option relative flex items-center gap-2.5 cursor-pointer px-2.5 py-2 rounded-xl border border-transparent hover:bg-gray-50 transition-all select-none">
-                    <input type="radio" name="sort_by" value="most_viewed" class="filter-input sr-only" {% if selected_sort == 'most_viewed' %}checked{% endif %}>
-                    <span class="erizon-radio-dot"></span>
-                    <span class="erizon-option-label text-sm text-gray-700 transition-colors">{% trans "Most Viewed" %}</span>
-                  </label>
-                  <label class="erizon-sort-option relative flex items-center gap-2.5 cursor-pointer px-2.5 py-2 rounded-xl border border-transparent hover:bg-gray-50 transition-all select-none">
-                    <input type="radio" name="sort_by" value="most_sold" class="filter-input sr-only" {% if selected_sort == 'most_sold' %}checked{% endif %}>
-                    <span class="erizon-radio-dot"></span>
-                    <span class="erizon-option-label text-sm text-gray-700 transition-colors">{% trans "Best Sellers" %}</span>
-                  </label>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <hr class="border-gray-100 my-4">
-
-          <!-- Price Filter -->
-          <div class="filter-block" data-section="price">
-            <button type="button" class="w-full flex items-center justify-between mb-3 cursor-pointer filter-header select-none text-left group focus:outline-none" style="-webkit-tap-highlight-color: transparent;">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 group-hover:text-gray-800 transition-colors">{% trans "Price Range" %}</h3>
-              <svg class="w-4 h-4 text-gray-400 group-hover:text-gray-700 transition-transform duration-200 chevron-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-            </button>
-            <div class="filter-content">
-              <div class="filter-content-inner p-0.5">
-                <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                  <div class="relative">
-                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs font-semibold pointer-events-none">€</span>
-                    <input type="number" name="min_price" value="{{ min_price }}" placeholder="{% trans 'Min' %}" step="0.01" min="0" class="price-input w-full pl-6 pr-2 py-2 bg-gray-50/90 border border-gray-200 rounded-xl text-sm text-gray-800 placeholder-gray-400 focus:bg-white focus:ring-2 focus:ring-orange-500/25 focus:border-orange-500 transition-all outline-none">
-                  </div>
-                  <span class="text-gray-300 font-medium select-none">–</span>
-                  <div class="relative">
-                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs font-semibold pointer-events-none">€</span>
-                    <input type="number" name="max_price" value="{{ max_price }}" placeholder="{% trans 'Max' %}" step="0.01" min="0" class="price-input w-full pl-6 pr-2 py-2 bg-gray-50/90 border border-gray-200 rounded-xl text-sm text-gray-800 placeholder-gray-400 focus:bg-white focus:ring-2 focus:ring-orange-500/25 focus:border-orange-500 transition-all outline-none">
-                  </div>
-                </div>
-                <button type="submit" class="w-full mt-3 py-2.5 bg-gray-900 text-white rounded-xl text-xs font-bold tracking-wide hover:bg-orange-500 active:scale-[0.98] shadow-sm hover:shadow-md hover:shadow-orange-500/20 transition-all">
-                  {% trans "Apply Price" %}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <hr class="border-gray-100 my-4">
-
-          <!-- Brand Filter -->
-          <div class="filter-block" data-section="brand">
-            <button type="button" class="w-full flex items-center justify-between mb-3 cursor-pointer filter-header select-none text-left group focus:outline-none" style="-webkit-tap-highlight-color: transparent;">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 group-hover:text-gray-800 transition-colors">{% trans "Brands" %}</h3>
-              <svg class="w-4 h-4 text-gray-400 group-hover:text-gray-700 transition-transform duration-200 chevron-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-            </button>
-            <div class="filter-content">
-              <div class="filter-content-inner">
-                {% if manufacturers|length > 6 %}
-                <div class="relative mb-2.5 px-0.5">
-                  <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                  <input type="text" data-filter-search="brand-list" placeholder="{% trans 'Brands' %}..." class="w-full pl-8 pr-2.5 py-1.5 text-xs bg-gray-50 border border-gray-200/90 rounded-lg text-gray-700 placeholder-gray-400 focus:bg-white focus:border-orange-400 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all">
-                </div>
-                {% endif %}
-                <div id="brand-list" class="max-h-56 overflow-y-auto pr-1.5 py-0.5 yt-sidebar space-y-1">
-                  {% for manufacturer in manufacturers %}
-                    <label class="erizon-option relative flex items-center gap-2.5 cursor-pointer px-2 py-1.5 rounded-lg hover:bg-gray-50 transition-colors select-none" data-filter-text="{{ manufacturer.name|lower }}">
-                      <input type="checkbox" name="manufacturer_ids" value="{{ manufacturer.id }}" data-chip-label="{{ manufacturer.name }}" class="filter-input filter-checkbox sr-only" {% if manufacturer.id|stringformat:"s" in selected_manufacturers %}checked{% endif %}>
-                      <span class="erizon-checkbox-box">
-                        <svg viewBox="0 0 14 14"><path d="M2.5 7.5L5.5 10.5L11.5 3.5"></path></svg>
-                      </span>
-                      <span class="erizon-option-label text-sm text-gray-600 leading-snug truncate transition-colors" title="{{ manufacturer.name }}">{{ manufacturer.name }}</span>
-                    </label>
-                  {% endfor %}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <hr class="border-gray-100 my-4">
-
-          <!-- Categories Filter -->
-          <div class="filter-block" data-section="category">
-            <button type="button" class="w-full flex items-center justify-between mb-3 cursor-pointer filter-header select-none text-left group focus:outline-none" style="-webkit-tap-highlight-color: transparent;">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 group-hover:text-gray-800 transition-colors">{% trans "Categories" %}</h3>
-              <svg class="w-4 h-4 text-gray-400 group-hover:text-gray-700 transition-transform duration-200 chevron-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-            </button>
-            <div class="filter-content">
-              <div class="filter-content-inner">
-                {% if categories|length > 6 %}
-                <div class="relative mb-2.5 px-0.5">
-                  <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                  <input type="text" data-filter-search="category-list" placeholder="{% trans 'Categories' %}..." class="w-full pl-8 pr-2.5 py-1.5 text-xs bg-gray-50 border border-gray-200/90 rounded-lg text-gray-700 placeholder-gray-400 focus:bg-white focus:border-orange-400 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all">
-                </div>
-                {% endif %}
-                <div id="category-list" class="max-h-56 overflow-y-auto pr-1.5 py-0.5 yt-sidebar space-y-1">
-                  {% for category in categories %}
-                    <label class="erizon-option relative flex items-start gap-2.5 cursor-pointer px-2 py-1.5 rounded-lg hover:bg-gray-50 transition-colors select-none" data-filter-text="{{ category.translated_name|lower }}">
-                      <input type="checkbox" name="category_names" value="{{ category.name }}" data-chip-label="{{ category.translated_name }}" class="filter-input filter-checkbox sr-only" {% if category.name in selected_categories %}checked{% endif %}>
-                      <span class="erizon-checkbox-box mt-0.5">
-                        <svg viewBox="0 0 14 14"><path d="M2.5 7.5L5.5 10.5L11.5 3.5"></path></svg>
-                      </span>
-                      <span class="erizon-option-label text-sm text-gray-600 leading-snug transition-colors">{{ category.translated_name }}</span>
-                    </label>
-                  {% endfor %}
-                </div>
-              </div>
-            </div>
-          </div>
-        </form>
-      </div>
     </aside>
 
-    <!-- Products Grid Container -->
-    <div class="w-full flex-1 min-w-0 relative min-h-[360px]">
+    <!-- ==================== ПРАВАЯ ОСНОВНАЯ ОБЛАСТЬ ==================== -->
+    <div class="catalog-main flex-1 min-w-0 flex flex-col">
 
-      <!-- Панель активных фильтров (заполняется автоматически из формы) -->
-      <div id="active-filters-bar" class="hidden flex-wrap items-center gap-2 mb-4 sm:mb-5"></div>
+        <!-- Закреплённая полоса: кнопка Filters + быстрые чипсы категорий -->
+        <div class="catalog-sticky-bar">
+            <div class="w-full max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex items-center gap-2.5">
 
-      <!-- Оверлей загрузки -->
-      <div id="products-loading-overlay" class="hidden absolute inset-0 bg-white/65 backdrop-blur-[2px] z-20 flex items-start justify-center pt-28 rounded-2xl transition-all duration-200">
-        <div class="sticky top-1/3 flex items-center gap-3 px-5 py-3 bg-white border border-gray-200/90 shadow-xl rounded-2xl">
-          <svg class="w-5 h-5 animate-spin text-orange-500" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
-          <span class="text-sm font-semibold text-gray-800">{% trans "Loading..." %}</span>
-        </div>
-      </div>
-
-      <div id="products-container" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-5 transition-opacity duration-200">
-        {% for i in products %}
-          <a href="/info_product/{{ i.id }}" class="group bg-white rounded-2xl border border-gray-200/75 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] hover:shadow-[0_14px_30px_-10px_rgba(0,0,0,0.12)] hover:border-orange-200/90 hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden h-full product-card">
-
-            <!-- Картинка товара -->
-            <div class="w-full aspect-square bg-white flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
-              <img
-                src="{{ i.product_image }}"
-                alt="{{ i.title }}"
-                loading="lazy"
-                onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
-                class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 ease-out"
-              />
-              <!-- Заглушка, если фото не загрузилось -->
-              <div class="hidden flex-col items-center justify-center text-gray-300 w-full h-full bg-gray-50/70 rounded-xl">
-                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
-              </div>
-            </div>
-
-            <!-- Контент карточки -->
-            <div class="p-3.5 sm:p-4 flex flex-col flex-grow bg-gradient-to-b from-gray-50/40 to-white border-t border-gray-100">
-              <p class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1 line-clamp-1">
-                {{ i.manufacturer_id.name }}
-              </p>
-
-              <h2 class="text-xs sm:text-[15px] leading-snug font-semibold text-gray-800 mb-2.5 line-clamp-2 flex-grow group-hover:text-orange-500 transition-colors" title="{{ i.title }}">
-                {{ i.title }}
-              </h2>
-
-              <!-- Индикатор наличия -->
-              <div class="mb-3">
-                {% if i.count > 5 %}
-                  <span class="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-emerald-700 bg-emerald-50/90 border border-emerald-200/50 px-2.5 py-0.5 rounded-full">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    {{ i.count }} {% trans "in stock" %}
-                  </span>
-                {% elif i.count > 0 %}
-                  <span class="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-amber-700 bg-amber-50/90 border border-amber-200/50 px-2.5 py-0.5 rounded-full">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                    {% trans "Only" %} {{ i.count }} {% trans "left" %}
-                  </span>
-                {% else %}
-                  <span class="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-rose-700 bg-rose-50/90 border border-rose-200/50 px-2.5 py-0.5 rounded-full">
-                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                    {% trans "Out of stock" %}
-                  </span>
-                {% endif %}
-              </div>
-
-              <!-- Цена и стрелка -->
-              <div class="flex items-center justify-between mt-auto pt-2 border-t border-gray-100/80">
-                <p class="text-sm sm:text-lg font-extrabold text-gray-900 tabular-nums tracking-tight">{{ i.price }} €</p>
-                <div class="hidden sm:flex w-8 h-8 rounded-full bg-gray-100/90 items-center justify-center text-gray-500 group-hover:bg-orange-500 group-hover:text-white group-hover:shadow-md group-hover:shadow-orange-500/25 transition-all duration-200">
-                  <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+                <!-- Кнопка Filters -->
+                <div id="toolbar-filter-wrap">
+                    <button id="toggle-filter-btn" type="button" onclick="window.erizonToggleFilters && window.erizonToggleFilters()" class="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl border border-slate-300 bg-white hover:border-orange-400 hover:text-orange-600 active:scale-[0.97] text-slate-800 text-xs sm:text-sm font-semibold shadow-sm transition-all focus:outline-none cursor-pointer" style="-webkit-tap-highlight-color: transparent;">
+                        <svg class="w-4 h-4 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+                        </svg>
+                        <span>{% trans "Filters" %}</span>
+                        <span id="toolbar-filter-badge" class="hidden inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold">0</span>
+                    </button>
+                    <span class="h-5 w-px bg-slate-300/90"></span>
                 </div>
-              </div>
+
+                <!-- Горизонтальная лента чипсов категорий -->
+                <div class="relative flex-1 min-w-0 flex items-center">
+                    <button id="chips-scroll-left" type="button" class="hidden sm:flex opacity-0 pointer-events-none absolute left-0 z-10 h-9 w-12 items-center justify-start bg-gradient-to-r from-[#f1f5f9] via-[#f1f5f9]/95 to-transparent transition-opacity duration-200 focus:outline-none" aria-label="Scroll left">
+                        <span class="w-8 h-8 rounded-full bg-white border border-slate-200 shadow-sm hover:border-orange-300 hover:text-orange-600 flex items-center justify-center text-slate-700 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"></path></svg>
+                        </span>
+                    </button>
+
+                    <div id="category-chips-track" class="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth py-0.5">
+                        <button type="button" data-quick-category="__all__" class="quick-category-chip shrink-0 h-9 px-4 rounded-xl text-xs sm:text-[13px] font-semibold border transition-all whitespace-nowrap select-none {% if not selected_categories %}bg-slate-900 text-white border-slate-900 shadow-sm is-active-chip{% else %}bg-white text-slate-700 border-slate-200/90 hover:border-orange-300 hover:text-orange-600 shadow-sm{% endif %}">
+                            {% trans "All" %}
+                        </button>
+                        {% for category in categories %}
+                        <button type="button" data-quick-category="{{ category.name }}" class="quick-category-chip shrink-0 h-9 px-3.5 rounded-xl text-xs sm:text-[13px] font-semibold border transition-all whitespace-nowrap select-none {% if category.name in selected_categories %}bg-slate-900 text-white border-slate-900 shadow-sm is-active-chip{% else %}bg-white text-slate-700 border-slate-200/90 hover:border-orange-300 hover:text-orange-600 shadow-sm{% endif %}">
+                            {{ category.translated_name }}
+                        </button>
+                        {% endfor %}
+                    </div>
+
+                    <button id="chips-scroll-right" type="button" class="hidden sm:flex opacity-0 pointer-events-none absolute right-0 z-10 h-9 w-12 items-center justify-end bg-gradient-to-l from-[#f1f5f9] via-[#f1f5f9]/95 to-transparent transition-opacity duration-200 focus:outline-none" aria-label="Scroll right">
+                        <span class="w-8 h-8 rounded-full bg-white border border-slate-200 shadow-sm hover:border-orange-300 hover:text-orange-600 flex items-center justify-center text-slate-700 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"></path></svg>
+                        </span>
+                    </button>
+                </div>
             </div>
-          </a>
-        {% empty %}
-          <div class="col-span-full flex flex-col items-center justify-center py-20 px-6 bg-white rounded-2xl border border-dashed border-gray-300 text-center">
-            <div class="w-16 h-16 rounded-2xl bg-gray-100 text-gray-400 flex items-center justify-center mb-4">
-              <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>
+        </div>
+
+        <!-- Основной контент каталога -->
+        <div class="flex-1 w-full max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-7">
+
+            <!-- Заголовок -->
+            <div class="mb-4 sm:mb-6">
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                    {% trans "Products on Erizon" %}
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                    {% trans "Find exactly what you need." %}
+                </p>
             </div>
-            <p class="text-lg font-bold text-gray-800">{% trans "No products found." %}</p>
-            <a href="/all_products/" class="mt-4 inline-flex items-center gap-1.5 px-5 py-2.5 bg-orange-500 text-white text-sm font-semibold rounded-xl hover:bg-orange-600 shadow-sm transition-all filter-reset-link">
-              {% trans "Clear Filters" %}
-            </a>
-          </div>
-        {% endfor %}
-      </div>
 
-      <!-- Кнопка Load More -->
-      {% if products.has_next %}
-      <div id="load-more-container" class="w-full flex justify-center mt-9 sm:mt-12 mb-6">
-        <button
-          id="load-more-btn"
-          data-page="{{ products.next_page_number }}"
-          data-default-text="{% trans 'Load More' %}"
-          data-loading-text="{% trans 'Loading...' %}"
-          class="group relative flex items-center justify-center gap-2.5 px-7 sm:px-9 py-3 bg-gray-900 text-white rounded-xl text-xs sm:text-sm font-bold tracking-wide hover:bg-orange-500 hover:shadow-lg hover:shadow-orange-500/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2"
-        >
-          <span id="load-more-text">{% trans "Load More" %}</span>
-          <svg id="load-more-spinner" class="w-4 h-4 hidden animate-spin text-white" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
-        </button>
-      </div>
-      {% endif %}
+            <!-- Активные чипсы фильтров -->
+            <div id="active-filters-bar" data-clear-label="{% trans 'Clear all' %}" class="hidden flex-wrap items-center gap-2 mb-5"></div>
 
-    </div>
-  </div>
+            <!-- Сетка товаров + оверлей загрузки -->
+            <div class="relative min-h-[340px]">
+                <div id="products-loading-overlay" class="hidden absolute inset-0 bg-[#f1f5f9]/75 backdrop-blur-[2px] z-20 flex items-start justify-center pt-24 rounded-2xl transition-all duration-200">
+                    <div class="sticky top-1/3 flex items-center gap-3 px-5 py-3 bg-white border border-slate-200 shadow-xl rounded-2xl">
+                        <svg class="w-5 h-5 animate-spin text-orange-500" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span class="text-sm font-semibold text-slate-800">{% trans "Loading..." %}</span>
+                    </div>
+                </div>
 
-  <!-- Recently Viewed -->
-  {% if recently_viewed_products %}
-  <div class="mt-14 sm:mt-20 pt-8 sm:pt-10 border-t border-gray-200/80">
-    <div class="flex items-center gap-3 mb-5 sm:mb-6">
-      <div class="w-9 h-9 bg-orange-500/10 text-orange-500 rounded-xl flex items-center justify-center">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-      </div>
-      <h2 class="text-lg sm:text-2xl font-extrabold text-gray-900 tracking-tight">{% trans "Recently Viewed" %}</h2>
-    </div>
+                <div id="products-container" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-5 transition-opacity duration-200">
+                    {% for i in products %}
+                    <a href="/info_product/{{ i.id }}" class="group bg-white rounded-2xl border border-slate-200/90 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)] hover:shadow-[0_16px_32px_-10px_rgba(15,23,42,0.14)] hover:border-orange-300/90 hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden h-full product-card">
 
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-      {% for p in recently_viewed_products %}
-        <a href="/info_product/{{ p.id }}" class="group bg-white rounded-2xl border border-gray-200/75 hover:shadow-lg hover:border-orange-200/90 hover:-translate-y-0.5 transition-all duration-300 overflow-hidden h-full flex flex-col">
-          <div class="w-full aspect-[4/3] bg-white p-3 flex items-center justify-center relative overflow-hidden">
-            <img
-              src="{{ p.product_image }}"
-              alt="{{ p.title }}"
-              loading="lazy"
-              onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
-              class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
-            />
-            <div class="hidden flex-col items-center justify-center text-gray-300 w-full h-full bg-gray-50/70 rounded-xl">
-              <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                        <!-- Фото товара -->
+                        <div class="w-full aspect-square bg-white flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+                            <img
+                                src="{{ i.product_image }}"
+                                alt="{{ i.title }}"
+                                loading="lazy"
+                                onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+                                class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 ease-out"
+                            />
+                            <div class="hidden flex-col items-center justify-center text-slate-300 w-full h-full bg-slate-50 rounded-xl">
+                                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Информация о товаре -->
+                        <div class="p-3.5 sm:p-4 flex flex-col flex-grow bg-gradient-to-b from-slate-50/50 to-white border-t border-slate-100">
+                            <p class="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1 line-clamp-1">
+                                {{ i.manufacturer_id.name }}
+                            </p>
+
+                            <h2 class="text-xs sm:text-[15px] leading-snug font-semibold text-slate-800 mb-2.5 line-clamp-2 flex-grow group-hover:text-orange-600 transition-colors" title="{{ i.title }}">
+                                {{ i.title }}
+                            </h2>
+
+                            <div class="mb-3">
+                                {% if i.count > 5 %}
+                                <span class="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    {{ i.count }} {% trans "in stock" %}
+                                </span>
+                                {% elif i.count > 0 %}
+                                <span class="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200/70 px-2.5 py-0.5 rounded-full">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                    {% trans "Only" %} {{ i.count }} {% trans "left" %}
+                                </span>
+                                {% else %}
+                                <span class="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200/70 px-2.5 py-0.5 rounded-full">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                    {% trans "Out of stock" %}
+                                </span>
+                                {% endif %}
+                            </div>
+
+                            <div class="flex items-center justify-between mt-auto pt-2.5 border-t border-slate-100">
+                                <p class="text-sm sm:text-lg font-extrabold text-slate-900 tabular-nums tracking-tight">{{ i.price }} €</p>
+                                <div class="hidden sm:flex w-8 h-8 rounded-full bg-slate-100 items-center justify-center text-slate-500 group-hover:bg-orange-500 group-hover:text-white group-hover:shadow-md group-hover:shadow-orange-500/25 transition-all duration-200">
+                                    <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                    {% empty %}
+                    <div class="col-span-full flex flex-col items-center justify-center py-20 px-6 bg-white rounded-2xl border border-dashed border-slate-300 shadow-sm text-center">
+                        <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-4">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                            </svg>
+                        </div>
+                        <p class="text-lg font-bold text-slate-800">{% trans "No products found." %}</p>
+                        <a href="/all_products/" class="no-loader mt-4 inline-flex items-center gap-1.5 px-5 py-2.5 bg-orange-500 text-white text-sm font-semibold rounded-xl hover:bg-orange-600 shadow-sm transition-all filter-reset-link">
+                            {% trans "Clear Filters" %}
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Кнопка Load More -->
+                {% if products.has_next %}
+                <div id="load-more-container" class="w-full flex justify-center mt-10 sm:mt-12 mb-4">
+                    <button
+                        id="load-more-btn"
+                        data-page="{{ products.next_page_number }}"
+                        data-default-text="{% trans 'Load More' %}"
+                        data-loading-text="{% trans 'Loading...' %}"
+                        class="group relative flex items-center justify-center gap-2.5 px-7 sm:px-9 py-3 bg-slate-900 text-white rounded-xl text-xs sm:text-sm font-bold tracking-wide hover:bg-orange-500 hover:shadow-lg hover:shadow-orange-500/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2"
+                    >
+                        <span id="load-more-text">{% trans "Load More" %}</span>
+                        <svg id="load-more-spinner" class="w-4 h-4 hidden animate-spin text-white" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </button>
+                </div>
+                {% endif %}
             </div>
-          </div>
-          <div class="p-3 border-t border-gray-100 bg-gray-50/40 flex flex-col flex-grow">
-            <h3 class="text-xs sm:text-sm font-medium text-gray-700 group-hover:text-orange-500 transition-colors line-clamp-2 mb-1.5 flex-grow" title="{{ p.title }}">{{ p.title }}</h3>
-            <p class="text-gray-900 font-extrabold text-xs sm:text-base tabular-nums">{{ p.price }} €</p>
-          </div>
-        </a>
-      {% endfor %}
+
+            <!-- Recently Viewed -->
+            {% if recently_viewed_products %}
+            <div class="mt-14 sm:mt-16 pt-8 sm:pt-10 border-t border-slate-300/75">
+                <div class="flex items-center gap-3 mb-5 sm:mb-6">
+                    <div class="w-9 h-9 bg-white border border-slate-200 text-orange-500 shadow-sm rounded-xl flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <h2 class="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight">{% trans "Recently Viewed" %}</h2>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+                    {% for p in recently_viewed_products %}
+                    <a href="/info_product/{{ p.id }}" class="group bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:border-orange-300/90 hover:-translate-y-0.5 transition-all duration-300 overflow-hidden h-full flex flex-col">
+                        <div class="w-full aspect-[4/3] bg-white p-3 flex items-center justify-center relative overflow-hidden">
+                            <img
+                                src="{{ p.product_image }}"
+                                alt="{{ p.title }}"
+                                loading="lazy"
+                                onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+                                class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+                            />
+                            <div class="hidden flex-col items-center justify-center text-slate-300 w-full h-full bg-slate-50 rounded-xl">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="p-3 border-t border-slate-100 bg-slate-50/50 flex flex-col flex-grow">
+                            <h3 class="text-xs sm:text-sm font-medium text-slate-700 group-hover:text-orange-600 transition-colors line-clamp-2 mb-1.5 flex-grow" title="{{ p.title }}">{{ p.title }}</h3>
+                            <p class="text-slate-900 font-extrabold text-xs sm:text-base tabular-nums">{{ p.price }} €</p>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <footer class="lg:hidden bg-white p-4 text-center text-xs text-slate-400 border-t border-slate-200 mt-auto">
+            © 2026 Erizon.
+        </footer>
     </div>
-  </div>
-  {% endif %}
 </div>
 
 <script>
-function getOptimalPerPage() {
-    const width = window.innerWidth;
-    if (width >= 1536) return 40;
-    if (width >= 1024) return 32;
-    if (width >= 768) return 24;
-    return 16;
-}
+(function() {
+    let isSubmitting = false;
+    let closeTimer = null;
 
-function showFilterLoading() {
-    const overlay = document.getElementById('products-loading-overlay');
-    const container = document.getElementById('products-container');
-    if (overlay && overlay.classList.contains('hidden')) {
-        overlay.classList.remove('hidden');
+    function isDesktop() {
+        return window.matchMedia('(min-width: 1024px)').matches;
+    }
+
+    function getOptimalPerPage() {
+        const w = window.innerWidth;
+        if (w >= 1536) return 40;
+        if (w >= 1024) return 32;
+        if (w >= 768) return 24;
+        return 16;
+    }
+
+    function safeStorageGet(key, fallback) {
+        try {
+            const val = window.localStorage.getItem(key);
+            return val !== null ? val : fallback;
+        } catch (e) {
+            return fallback;
+        }
+    }
+
+    function safeStorageSet(key, val) {
+        try {
+            window.localStorage.setItem(key, val);
+        } catch (e) {}
+    }
+
+    function lockScroll() {
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function unlockScroll() {
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
+    }
+
+    function showFilterLoading() {
+        const overlay = document.getElementById('products-loading-overlay');
+        const container = document.getElementById('products-container');
+        if (overlay) overlay.classList.remove('hidden');
         if (container) container.classList.add('opacity-40', 'pointer-events-none');
     }
-}
 
-function hideFilterLoading() {
-    const overlay = document.getElementById('products-loading-overlay');
-    const container = document.getElementById('products-container');
-    if (overlay) overlay.classList.add('hidden');
-    if (container) container.classList.remove('opacity-40', 'pointer-events-none');
-}
-
-// Сброс состояния при возврате кнопкой "Назад" из bfcache
-window.addEventListener('pageshow', function(e) {
-    if (e.persisted) hideFilterLoading();
-});
-
-document.addEventListener('DOMContentLoaded', function() {
-    const form = document.getElementById('mainFilterForm');
-    let isSubmitted = false;
-
-    function submitFilterForm() {
-        if (!form || isSubmitted) return;
-
-        let perPageInput = form.querySelector('input[name="per_page"]');
-        if (!perPageInput) {
-            perPageInput = document.createElement('input');
-            perPageInput.type = 'hidden';
-            perPageInput.name = 'per_page';
-            form.appendChild(perPageInput);
-        }
-        perPageInput.value = getOptimalPerPage();
-
-        if (typeof form.requestSubmit === 'function') {
-            form.requestSubmit();
-        } else {
-            isSubmitted = true;
-            showFilterLoading();
-            form.submit();
-        }
+    function hideFilterLoading() {
+        const overlay = document.getElementById('products-loading-overlay');
+        const container = document.getElementById('products-container');
+        if (overlay) overlay.classList.add('hidden');
+        if (container) container.classList.remove('opacity-40', 'pointer-events-none');
     }
 
-    if (form) {
-        form.addEventListener('submit', function(e) {
-            e.stopPropagation();
-            if (isSubmitted) {
-                e.preventDefault();
-                return;
+    function setDesktopCollapsed(collapsed) {
+        const layout = document.getElementById('catalog-layout');
+        if (!layout) return;
+        layout.classList.toggle('sidebar-collapsed', collapsed);
+        safeStorageSet('erizonSidebarCollapsed', collapsed ? 'true' : 'false');
+    }
+
+    // === Глобальные функции управления шторкой (работают сразу, без ожидания DOMContentLoaded) ===
+    window.erizonOpenFilters = function() {
+        const sidebar = document.getElementById('filter-sidebar');
+        const backdrop = document.getElementById('filter-backdrop');
+        if (!sidebar || !backdrop) return;
+
+        if (isDesktop()) {
+            setDesktopCollapsed(false);
+            return;
+        }
+
+        if (closeTimer) {
+            clearTimeout(closeTimer);
+            closeTimer = null;
+        }
+
+        sidebar.style.transition = '';
+        sidebar.style.transform = '';
+
+        backdrop.classList.add('is-mounting');
+        sidebar.classList.add('is-mounting');
+        void sidebar.offsetHeight; // принудительный reflow для плавной анимации
+
+        backdrop.classList.add('is-open');
+        sidebar.classList.add('is-open');
+        lockScroll();
+    };
+
+    window.erizonCloseFilters = function() {
+        const sidebar = document.getElementById('filter-sidebar');
+        const backdrop = document.getElementById('filter-backdrop');
+        if (!sidebar || !backdrop) return;
+
+        sidebar.style.transition = '';
+        sidebar.style.transform = '';
+        sidebar.classList.remove('is-open');
+        backdrop.classList.remove('is-open');
+        unlockScroll();
+
+        if (closeTimer) clearTimeout(closeTimer);
+        closeTimer = setTimeout(() => {
+            if (!sidebar.classList.contains('is-open')) {
+                sidebar.classList.remove('is-mounting');
+                backdrop.classList.remove('is-mounting');
             }
-            isSubmitted = true;
-            showFilterLoading();
+            closeTimer = null;
+        }, 300);
+    };
+
+    window.erizonToggleFilters = function() {
+        const sidebar = document.getElementById('filter-sidebar');
+        if (!sidebar) return;
+
+        if (isDesktop()) {
+            setDesktopCollapsed(false);
+        } else if (sidebar.classList.contains('is-open')) {
+            window.erizonCloseFilters();
+        } else {
+            window.erizonOpenFilters();
+        }
+    };
+
+    window.erizonCollapseDesktopSidebar = function() {
+        setDesktopCollapsed(true);
+    };
+
+    function navigateWithFilters() {
+        const form = document.getElementById('mainFilterForm');
+        if (!form || isSubmitting) return;
+        isSubmitting = true;
+
+        const minInput = form.querySelector('input[name="min_price"]');
+        const maxInput = form.querySelector('input[name="max_price"]');
+
+        let minVal = minInput ? minInput.value.trim().replace(',', '.') : '';
+        let maxVal = maxInput ? maxInput.value.trim().replace(',', '.') : '';
+
+        const minNum = minVal !== '' ? parseFloat(minVal) : NaN;
+        const maxNum = maxVal !== '' ? parseFloat(maxVal) : NaN;
+
+        if (!isNaN(minNum) && minNum < 0) minVal = '0';
+        if (!isNaN(maxNum) && maxNum < 0) maxVal = '0';
+
+        if (!isNaN(minNum) && !isNaN(maxNum) && minNum > maxNum) {
+            const tmp = minVal;
+            minVal = maxVal;
+            maxVal = tmp;
+            if (minInput) minInput.value = minVal;
+            if (maxInput) maxInput.value = maxVal;
+        }
+
+        const params = new URLSearchParams();
+        const searchEl = form.querySelector('input[name="searching_name"]');
+        const searchVal = searchEl ? searchEl.value.trim() : '';
+        if (searchVal) params.set('searching_name', searchVal);
+
+        const selectedSort = form.querySelector('input[name="sort_by"]:checked');
+        if (selectedSort && selectedSort.value) {
+            params.set('sort_by', selectedSort.value);
+        }
+
+        if (minVal !== '' && !isNaN(parseFloat(minVal))) params.set('min_price', minVal);
+        if (maxVal !== '' && !isNaN(parseFloat(maxVal))) params.set('max_price', maxVal);
+
+        form.querySelectorAll('input[name="manufacturer_ids"]:checked').forEach(cb => {
+            params.append('manufacturer_ids', cb.value);
+        });
+        form.querySelectorAll('input[name="category_names"]:checked').forEach(cb => {
+            params.append('category_names', cb.value);
         });
 
-        form.querySelectorAll('.filter-input').forEach(input => {
-            input.addEventListener('change', submitFilterForm);
-        });
+        params.set('per_page', String(getOptimalPerPage()));
 
-        renderActiveFilters(form, submitFilterForm);
+        window.erizonCloseFilters();
+        showFilterLoading();
+
+        const baseAction = form.getAttribute('action') || '/all_products/';
+        const qs = params.toString();
+        window.location.assign(qs ? `${baseAction}?${qs}` : baseAction);
     }
 
-    document.querySelectorAll('.filter-reset-link').forEach(link => {
-        link.addEventListener('click', function(e) {
+    window.erizonSubmitFilters = function(e) {
+        if (e) {
+            e.preventDefault();
             e.stopPropagation();
-            showFilterLoading();
-        });
+        }
+        navigateWithFilters();
+        return false;
+    };
+
+    window.addEventListener('pageshow', function() {
+        isSubmitting = false;
+        hideFilterLoading();
+        unlockScroll();
     });
 
-    setupCollapsibles();
-    setupFilterSearch();
+    function setupNavbarHeightSync() {
+        const navbar = document.getElementById('site-navbar') || document.querySelector('nav');
+        const topBar = navbar ? navbar.firstElementChild : null;
+        if (!topBar) return;
 
-    // Мобильная шторка фильтров с плавной анимацией
-    const filterOverlay = document.getElementById('mobile-filter-overlay');
-    const filterDrawer = document.getElementById('mobile-filter-drawer');
-    const openFilterBtn = document.getElementById('open-filter-btn');
-    const closeFilterBtn = document.getElementById('close-filter-btn');
-
-    if (openFilterBtn && closeFilterBtn && filterOverlay && filterDrawer) {
-        openFilterBtn.addEventListener('click', () => {
-            filterOverlay.classList.remove('hidden');
-            requestAnimationFrame(() => {
-                filterOverlay.classList.remove('opacity-0');
-                filterDrawer.classList.remove('-translate-x-full');
-            });
-            document.body.style.overflow = 'hidden';
-        });
-
-        const closeMenu = () => {
-            filterOverlay.classList.add('opacity-0');
-            filterDrawer.classList.add('-translate-x-full');
-            document.body.style.overflow = '';
-            setTimeout(() => {
-                if (window.innerWidth < 768) {
-                    filterOverlay.classList.add('hidden');
-                }
-            }, 260);
+        const update = () => {
+            const h = Math.ceil(topBar.getBoundingClientRect().height);
+            if (h > 0) {
+                document.documentElement.style.setProperty('--nav-h', `${h}px`);
+            }
         };
 
-        closeFilterBtn.addEventListener('click', closeMenu);
-        filterOverlay.addEventListener('click', (e) => {
-            if (e.target === filterOverlay) closeMenu();
+        update();
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(update).observe(topBar);
+        }
+        window.addEventListener('resize', update);
+        window.addEventListener('orientationchange', () => setTimeout(update, 150));
+    }
+
+    function syncCheckedRowStyles(form) {
+        if (!form) return;
+        form.querySelectorAll('.erizon-option, .erizon-sort-option').forEach(label => {
+            const input = label.querySelector('input');
+            if (input) label.classList.toggle('is-checked', input.checked);
         });
     }
 
-    // Load More
-    const loadMoreBtn = document.getElementById('load-more-btn');
-    const loadMoreContainer = document.getElementById('load-more-container');
-    const productsContainer = document.getElementById('products-container');
-    const spinner = document.getElementById('load-more-spinner');
-    const btnText = document.getElementById('load-more-text');
+    function updateSectionBadges(form) {
+        if (!form) return;
+        const minEl = form.querySelector('input[name="min_price"]');
+        const maxEl = form.querySelector('input[name="max_price"]');
+        const minP = minEl ? minEl.value.trim() : '';
+        const maxP = maxEl ? maxEl.value.trim() : '';
+        const counts = {
+            price: (minP || maxP) ? 1 : 0,
+            brand: form.querySelectorAll('input[name="manufacturer_ids"]:checked').length,
+            category: form.querySelectorAll('input[name="category_names"]:checked').length
+        };
 
-    if (loadMoreBtn) {
+        Object.keys(counts).forEach(key => {
+            const badge = form.querySelector(`[data-section-badge="${key}"]`);
+            if (!badge) return;
+            if (counts[key] > 0) {
+                badge.textContent = String(counts[key]);
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        });
+    }
+
+    function updateDraftCount(form) {
+        syncCheckedRowStyles(form);
+        updateSectionBadges(form);
+
+        const mobileCount = document.getElementById('mobile-apply-count');
+        if (!mobileCount || !form) return;
+
+        let count = form.querySelectorAll('.filter-checkbox:checked').length;
+        const minEl = form.querySelector('input[name="min_price"]');
+        const maxEl = form.querySelector('input[name="max_price"]');
+        if ((minEl && minEl.value.trim()) || (maxEl && maxEl.value.trim())) count++;
+
+        if (count > 0) {
+            mobileCount.textContent = String(count);
+            mobileCount.classList.remove('hidden');
+        } else {
+            mobileCount.classList.add('hidden');
+        }
+    }
+
+    function renderActiveFilters(form) {
+        const chipsBar = document.getElementById('active-filters-bar');
+        const sidebarBadge = document.getElementById('sidebar-filter-badge');
+        const toolbarBadge = document.getElementById('toolbar-filter-badge');
+        if (!chipsBar || !form) return;
+
+        const chips = [];
+
+        const searchInput = form.querySelector('input[name="searching_name"]');
+        if (searchInput && searchInput.value.trim()) {
+            chips.push({
+                label: `"${searchInput.value.trim()}"`,
+                remove: () => { searchInput.value = ''; navigateWithFilters(); }
+            });
+        }
+
+        const minPrice = form.querySelector('input[name="min_price"]');
+        const maxPrice = form.querySelector('input[name="max_price"]');
+        const minVal = minPrice ? minPrice.value.trim() : '';
+        const maxVal = maxPrice ? maxPrice.value.trim() : '';
+        if (minVal || maxVal) {
+            const priceLabel = minVal && maxVal
+                ? `${minVal} € – ${maxVal} €`
+                : minVal ? `≥ ${minVal} €` : `≤ ${maxVal} €`;
+            chips.push({
+                label: priceLabel,
+                remove: () => {
+                    if (minPrice) minPrice.value = '';
+                    if (maxPrice) maxPrice.value = '';
+                    navigateWithFilters();
+                }
+            });
+        }
+
+        form.querySelectorAll('.filter-checkbox:checked').forEach(cb => {
+            const label = cb.getAttribute('data-chip-label') || cb.value;
+            chips.push({
+                label,
+                remove: () => { cb.checked = false; navigateWithFilters(); }
+            });
+        });
+
+        const count = chips.length;
+        [sidebarBadge, toolbarBadge].forEach(badge => {
+            if (!badge) return;
+            if (count > 0) {
+                badge.textContent = String(count);
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        });
+
+        if (count === 0) {
+            chipsBar.classList.add('hidden');
+            chipsBar.classList.remove('flex');
+            return;
+        }
+
+        chipsBar.innerHTML = '';
+        chips.forEach(chip => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-full bg-white border border-orange-300 text-orange-700 text-xs font-semibold shadow-sm hover:bg-orange-50 active:scale-[0.97] transition-all';
+            btn.innerHTML = '<span></span><svg class="w-3.5 h-3.5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>';
+            btn.querySelector('span').textContent = chip.label;
+            btn.addEventListener('click', chip.remove);
+            chipsBar.appendChild(btn);
+        });
+
+        if (count >= 2) {
+            const clearAllBtn = document.createElement('a');
+            clearAllBtn.href = '/all_products/';
+            clearAllBtn.className = 'no-loader inline-flex items-center px-2.5 py-1.5 rounded-full text-xs font-semibold text-slate-500 hover:text-orange-600 hover:bg-white transition-colors';
+            clearAllBtn.textContent = chipsBar.getAttribute('data-clear-label') || 'Clear all';
+            clearAllBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                showFilterLoading();
+            });
+            chipsBar.appendChild(clearAllBtn);
+        }
+
+        chipsBar.classList.remove('hidden');
+        chipsBar.classList.add('flex');
+    }
+
+    function setupCategoryChips(form) {
+        const track = document.getElementById('category-chips-track');
+        const leftBtn = document.getElementById('chips-scroll-left');
+        const rightBtn = document.getElementById('chips-scroll-right');
+        if (!track || !form) return;
+
+        track.querySelectorAll('.quick-category-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const catName = chip.getAttribute('data-quick-category');
+                const checkboxes = form.querySelectorAll('input[name="category_names"]');
+
+                if (catName === '__all__') {
+                    checkboxes.forEach(cb => { cb.checked = false; });
+                } else {
+                    checkboxes.forEach(cb => {
+                        if (cb.value === catName) cb.checked = !cb.checked;
+                    });
+                }
+                navigateWithFilters();
+            });
+        });
+
+        const activeChip = track.querySelector('.is-active-chip:not([data-quick-category="__all__"])');
+        if (activeChip) {
+            requestAnimationFrame(() => {
+                const offset = activeChip.offsetLeft - 16;
+                if (offset > 0) track.scrollLeft = offset;
+            });
+        }
+
+        const updateArrows = () => {
+            if (!leftBtn || !rightBtn) return;
+            const canLeft = track.scrollLeft > 4;
+            const canRight = track.scrollLeft + track.clientWidth < track.scrollWidth - 4;
+
+            leftBtn.classList.toggle('opacity-0', !canLeft);
+            leftBtn.classList.toggle('pointer-events-none', !canLeft);
+            rightBtn.classList.toggle('opacity-0', !canRight);
+            rightBtn.classList.toggle('pointer-events-none', !canRight);
+        };
+
+        if (leftBtn) leftBtn.addEventListener('click', () => track.scrollBy({ left: -260, behavior: 'smooth' }));
+        if (rightBtn) rightBtn.addEventListener('click', () => track.scrollBy({ left: 260, behavior: 'smooth' }));
+
+        track.addEventListener('scroll', updateArrows, { passive: true });
+        window.addEventListener('resize', updateArrows);
+        requestAnimationFrame(updateArrows);
+    }
+
+    function setupShowMoreLists() {
+        document.querySelectorAll('[data-collapsible-list]').forEach(listEl => {
+            const limit = parseInt(listEl.getAttribute('data-collapsible-list'), 10) || 6;
+            const toggleBtn = document.querySelector(`[data-toggle-list="${listEl.id}"]`);
+            if (!toggleBtn) return;
+
+            const items = Array.from(listEl.querySelectorAll('.erizon-option'));
+            const moreLabel = toggleBtn.getAttribute('data-more-label') || 'Show more';
+            const lessLabel = toggleBtn.getAttribute('data-less-label') || 'Show less';
+            const textEl = toggleBtn.querySelector('.toggle-text');
+            const arrowEl = toggleBtn.querySelector('.toggle-arrow');
+
+            let expanded = false;
+
+            const applyVisibility = () => {
+                let visibleSlots = 0;
+                let hiddenCount = 0;
+
+                items.forEach(item => {
+                    const isChecked = item.querySelector('input:checked') !== null;
+                    if (expanded || isChecked || visibleSlots < limit) {
+                        item.classList.remove('hidden');
+                        visibleSlots++;
+                    } else {
+                        item.classList.add('hidden');
+                        hiddenCount++;
+                    }
+                });
+
+                if (hiddenCount === 0 && !expanded) {
+                    toggleBtn.classList.add('hidden');
+                } else {
+                    toggleBtn.classList.remove('hidden');
+                    if (textEl) textEl.textContent = expanded ? lessLabel : `${moreLabel} (${hiddenCount})`;
+                    if (arrowEl) arrowEl.style.transform = expanded ? 'rotate(180deg)' : 'rotate(0deg)';
+                }
+            };
+
+            listEl._reapplyCollapse = applyVisibility;
+            applyVisibility();
+
+            toggleBtn.addEventListener('click', () => {
+                expanded = !expanded;
+                applyVisibility();
+            });
+        });
+    }
+
+    function setupFilterSearch() {
+        document.querySelectorAll('[data-filter-search]').forEach(input => {
+            const listId = input.getAttribute('data-filter-search');
+            const listEl = document.getElementById(listId);
+            const toggleBtn = document.querySelector(`[data-toggle-list="${listId}"]`);
+            if (!listEl) return;
+
+            input.addEventListener('input', () => {
+                const q = input.value.trim().toLowerCase();
+                if (q === '') {
+                    if (typeof listEl._reapplyCollapse === 'function') {
+                        listEl._reapplyCollapse();
+                    } else {
+                        listEl.querySelectorAll('.erizon-option').forEach(i => i.classList.remove('hidden'));
+                    }
+                    return;
+                }
+
+                if (toggleBtn) toggleBtn.classList.add('hidden');
+                listEl.querySelectorAll('.erizon-option').forEach(item => {
+                    const text = item.getAttribute('data-filter-text') || '';
+                    item.classList.toggle('hidden', !text.includes(q));
+                });
+            });
+        });
+    }
+
+    function setupCollapsibles() {
+        let saved = {};
+        try {
+            saved = JSON.parse(safeStorageGet('filterCollapsed', '{}')) || {};
+        } catch (e) {
+            saved = {};
+        }
+
+        document.querySelectorAll('.filter-block').forEach(block => {
+            const sectionKey = block.getAttribute('data-section');
+            if (saved[sectionKey]) block.classList.add('collapsed');
+        });
+
+        document.querySelectorAll('.filter-header').forEach(header => {
+            header.addEventListener('click', () => {
+                const targetBlock = header.closest('.filter-block');
+                if (!targetBlock) return;
+                const sectionKey = targetBlock.getAttribute('data-section');
+
+                targetBlock.classList.toggle('collapsed');
+
+                saved[sectionKey] = targetBlock.classList.contains('collapsed');
+                safeStorageSet('filterCollapsed', JSON.stringify(saved));
+            });
+        });
+    }
+
+    function setupDragToClose() {
+        const dragHandle = document.getElementById('sheet-drag-handle');
+        const sidebar = document.getElementById('filter-sidebar');
+        if (!dragHandle || !sidebar) return;
+
+        let startY = 0;
+        let currentDelta = 0;
+        let dragging = false;
+
+        dragHandle.addEventListener('touchstart', (e) => {
+            if (window.matchMedia('(min-width: 640px)').matches || !e.touches || !e.touches[0]) return;
+            dragging = true;
+            startY = e.touches[0].clientY;
+            currentDelta = 0;
+            sidebar.style.transition = 'none';
+        }, { passive: true });
+
+        dragHandle.addEventListener('touchmove', (e) => {
+            if (!dragging || !e.touches || !e.touches[0]) return;
+            currentDelta = Math.max(0, e.touches[0].clientY - startY);
+            sidebar.style.transform = `translateY(${currentDelta}px)`;
+        }, { passive: true });
+
+        const endDrag = () => {
+            if (!dragging) return;
+            dragging = false;
+            sidebar.style.transition = '';
+            if (currentDelta > 80) {
+                window.erizonCloseFilters();
+            } else {
+                sidebar.style.transform = '';
+            }
+        };
+
+        dragHandle.addEventListener('touchend', endDrag);
+        dragHandle.addEventListener('touchcancel', endDrag);
+    }
+
+    function setupLoadMore() {
+        const loadMoreBtn = document.getElementById('load-more-btn');
+        const loadMoreContainer = document.getElementById('load-more-container');
+        const productsContainer = document.getElementById('products-container');
+        const spinner = document.getElementById('load-more-spinner');
+        const btnText = document.getElementById('load-more-text');
+
+        if (!loadMoreBtn || !productsContainer) return;
+
         const defaultText = loadMoreBtn.getAttribute('data-default-text') || 'Load More';
         const loadingText = loadMoreBtn.getAttribute('data-loading-text') || 'Loading...';
 
@@ -605,28 +1352,26 @@ document.addEventListener('DOMContentLoaded', function() {
             const perPage = getOptimalPerPage();
             const nextPage = this.getAttribute('data-page');
 
-            spinner.classList.remove('hidden');
-            btnText.textContent = loadingText;
+            if (spinner) spinner.classList.remove('hidden');
+            if (btnText) btnText.textContent = loadingText;
             loadMoreBtn.disabled = true;
             loadMoreBtn.classList.add('cursor-not-allowed', 'opacity-90');
 
             const url = new URL(window.location.href);
             url.searchParams.set('page', nextPage);
-            url.searchParams.set('per_page', perPage);
+            url.searchParams.set('per_page', String(perPage));
 
             try {
                 const response = await fetch(url.toString(), {
                     headers: { 'X-Requested-With': 'XMLHttpRequest' }
                 });
-
                 if (!response.ok) throw new Error('Network error');
 
                 const html = await response.text();
-                const parser = new DOMParser();
-                const doc = parser.parseFromString(html, 'text/html');
-
-                const newProducts = doc.querySelectorAll('#products-container > .product-card');
-                newProducts.forEach(prod => productsContainer.appendChild(prod));
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                doc.querySelectorAll('#products-container > .product-card').forEach(prod => {
+                    productsContainer.appendChild(prod);
+                });
 
                 const newLoadMoreBtn = doc.getElementById('load-more-btn');
                 if (newLoadMoreBtn) {
@@ -638,132 +1383,80 @@ document.addEventListener('DOMContentLoaded', function() {
                 console.error('Error fetching more products:', error);
             } finally {
                 if (document.body.contains(loadMoreBtn)) {
-                    spinner.classList.add('hidden');
-                    btnText.textContent = defaultText;
+                    if (spinner) spinner.classList.add('hidden');
+                    if (btnText) btnText.textContent = defaultText;
                     loadMoreBtn.disabled = false;
                     loadMoreBtn.classList.remove('cursor-not-allowed', 'opacity-90');
                 }
             }
         });
     }
-});
 
-// Быстрый поиск внутри списков брендов и категорий
-function setupFilterSearch() {
-    document.querySelectorAll('[data-filter-search]').forEach(input => {
-        const listId = input.getAttribute('data-filter-search');
-        const listEl = document.getElementById(listId);
-        if (!listEl) return;
+    function initCatalog() {
+        try { setupNavbarHeightSync(); } catch (e) { console.error(e); }
 
-        input.addEventListener('input', () => {
-            const q = input.value.trim().toLowerCase();
-            listEl.querySelectorAll('.erizon-option').forEach(item => {
-                const text = item.getAttribute('data-filter-text') || '';
-                item.classList.toggle('hidden', q !== '' && !text.includes(q));
-            });
-        });
-    });
-}
+        if (safeStorageGet('erizonSidebarCollapsed', 'false') === 'true') {
+            setDesktopCollapsed(true);
+        }
 
-// Счётчики активных фильтров и панель чипов над товарами
-function renderActiveFilters(form, onRemove) {
-    const chipsBar = document.getElementById('active-filters-bar');
-    const desktopBadge = document.getElementById('desktop-filter-badge');
-    const mobileBadge = document.getElementById('mobile-filter-badge');
-    if (!chipsBar) return;
-
-    const chips = [];
-
-    // Поисковый запрос
-    const searchInput = form.querySelector('input[name="searching_name"]');
-    if (searchInput && searchInput.value.trim()) {
-        chips.push({
-            label: `"${searchInput.value.trim()}"`,
-            remove: () => { searchInput.value = ''; onRemove(); }
-        });
-    }
-
-    // Цена
-    const minPrice = form.querySelector('input[name="min_price"]');
-    const maxPrice = form.querySelector('input[name="max_price"]');
-    const minVal = minPrice ? minPrice.value.trim() : '';
-    const maxVal = maxPrice ? maxPrice.value.trim() : '';
-    if (minVal || maxVal) {
-        const priceLabel = minVal && maxVal
-            ? `${minVal} € – ${maxVal} €`
-            : minVal ? `≥ ${minVal} €` : `≤ ${maxVal} €`;
-        chips.push({
-            label: priceLabel,
-            remove: () => {
-                if (minPrice) minPrice.value = '';
-                if (maxPrice) maxPrice.value = '';
-                onRemove();
+        document.addEventListener('keydown', (e) => {
+            const sidebar = document.getElementById('filter-sidebar');
+            if (e.key === 'Escape' && sidebar && sidebar.classList.contains('is-open')) {
+                window.erizonCloseFilters();
             }
         });
-    }
 
-    // Выбранные чекбоксы (бренды и категории)
-    form.querySelectorAll('.filter-checkbox:checked').forEach(cb => {
-        const label = cb.getAttribute('data-chip-label') || cb.value;
-        chips.push({
-            label,
-            remove: () => { cb.checked = false; onRemove(); }
+        window.addEventListener('resize', () => {
+            const sidebar = document.getElementById('filter-sidebar');
+            if (isDesktop() && sidebar && sidebar.classList.contains('is-open')) {
+                window.erizonCloseFilters();
+            }
         });
-    });
 
-    // Обновляем бейджи со счётчиком
-    const count = chips.length;
-    [desktopBadge, mobileBadge].forEach(badge => {
-        if (!badge) return;
-        if (count > 0) {
-            badge.textContent = count;
-            badge.classList.remove('hidden');
-        } else {
-            badge.classList.add('hidden');
+        const form = document.getElementById('mainFilterForm');
+        if (form) {
+            form.querySelectorAll('.filter-input').forEach(input => {
+                input.addEventListener('change', () => {
+                    updateDraftCount(form);
+                    if (isDesktop()) navigateWithFilters();
+                });
+            });
+
+            form.querySelectorAll('.price-input').forEach(input => {
+                input.addEventListener('input', () => updateDraftCount(form));
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        navigateWithFilters();
+                    }
+                });
+            });
+
+            try { renderActiveFilters(form); } catch (e) { console.error(e); }
+            try { updateDraftCount(form); } catch (e) { console.error(e); }
+            try { setupCategoryChips(form); } catch (e) { console.error(e); }
         }
-    });
 
-    if (count === 0) {
-        chipsBar.classList.add('hidden');
-        chipsBar.classList.remove('flex');
-        return;
+        document.querySelectorAll('.filter-reset-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.stopPropagation();
+                window.erizonCloseFilters();
+                showFilterLoading();
+            });
+        });
+
+        try { setupCollapsibles(); } catch (e) { console.error(e); }
+        try { setupShowMoreLists(); } catch (e) { console.error(e); }
+        try { setupFilterSearch(); } catch (e) { console.error(e); }
+        try { setupDragToClose(); } catch (e) { console.error(e); }
+        try { setupLoadMore(); } catch (e) { console.error(e); }
     }
 
-    chipsBar.innerHTML = '';
-    chips.forEach(chip => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-full bg-orange-50 border border-orange-200/80 text-orange-700 text-xs font-semibold hover:bg-orange-100 transition-colors';
-        btn.innerHTML = `<span></span><svg class="w-3.5 h-3.5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>`;
-        btn.querySelector('span').textContent = chip.label;
-        btn.addEventListener('click', chip.remove);
-        chipsBar.appendChild(btn);
-    });
-
-    chipsBar.classList.remove('hidden');
-    chipsBar.classList.add('flex');
-}
-
-function setupCollapsibles() {
-    const saved = JSON.parse(localStorage.getItem('filterCollapsed') || '{}');
-
-    document.querySelectorAll('.filter-block').forEach(block => {
-        const sectionKey = block.getAttribute('data-section');
-        if (saved[sectionKey]) block.classList.add('collapsed');
-    });
-
-    document.querySelectorAll('.filter-header').forEach(header => {
-        header.addEventListener('click', () => {
-            const targetBlock = header.closest('.filter-block');
-            const sectionKey = targetBlock.getAttribute('data-section');
-
-            targetBlock.classList.toggle('collapsed');
-
-            const current = JSON.parse(localStorage.getItem('filterCollapsed') || '{}');
-            current[sectionKey] = targetBlock.classList.contains('collapsed');
-            localStorage.setItem('filterCollapsed', JSON.stringify(current));
-        });
-    });
-}
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initCatalog);
+    } else {
+        initCatalog();
+    }
+})();
 </script>
 {% endblock %}

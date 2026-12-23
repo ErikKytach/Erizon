@@ -29,7 +29,7 @@
     <!-- КОНЕЦ БЛОКА ЛОАДЕРА -->
 
     <!-- Horizontal Navbar -->
-    <nav class="bg-white shadow relative sticky top-0 z-30">
+    <nav id="site-navbar" class="bg-white shadow-sm border-b border-gray-200/80 sticky top-0 z-40">
         <!-- Главная панель шапки -->
         <div class="flex flex-wrap items-center justify-between px-4 py-3 md:px-6 xl:px-8">
 
@@ -273,13 +273,15 @@
     </nav>
 
 
-    <main class="flex-1 px-4 py-8 min-h-0">
+    <main class="{% block main_class %}flex-1 px-4 py-8 min-h-0{% endblock %}">
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="bg-white p-4 text-center text-sm text-gray-500 border-t w-full mt-auto sticky bottom-0 z-20">
+    {% block footer %}
+    <footer class="bg-white p-4 text-center text-sm text-gray-500 border-t w-full mt-auto">
         © 2026 Erizon.
     </footer>
+    {% endblock %}
 
     <script>
        // --- 1. СКРИПТ ГЛОБАЛЬНОГО ЛОАДЕРА ---

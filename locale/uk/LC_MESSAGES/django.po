@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-21 10:26+0000\n"
+"POT-Creation-Date: 2026-12-22 23:47+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -141,7 +141,9 @@ msgstr "Ой! Сторінку не знайдено"
 msgid ""
 "The page you are looking for might have been removed, had its name changed, "
 "or is temporarily unavailable."
-msgstr "Сторінка, яку ви шукаєте, можливо, була видалена, змінила свою назву або тимчасово недоступна."
+msgstr ""
+"Сторінка, яку ви шукаєте, можливо, була видалена, змінила свою назву або "
+"тимчасово недоступна."
 
 #: templates/404.html:23
 msgid "Back to Home"
@@ -159,7 +161,10 @@ msgstr "Internal Server Error"
 msgid ""
 "Something went wrong on our end. Our team has been notified and we are "
 "working to fix the issue. Please try again in a few minutes."
-msgstr "З нашого боку щось пішло не так. Наша команда вже отримала сповіщення, і ми працюємо над усуненням проблеми. Будь ласка, спробуйте ще раз через кілька хвилин."
+msgstr ""
+"З нашого боку щось пішло не так. Наша команда вже отримала сповіщення, і ми "
+"працюємо над усуненням проблеми. Будь ласка, спробуйте ще раз через кілька "
+"хвилин."
 
 #: templates/500.html:24
 msgid "Go to Home"
@@ -335,99 +340,114 @@ msgstr "Переглянути продукти"
 msgid "All Products"
 msgstr "Всі Продукти"
 
-#: templates/all_products.html:48
-msgid "Products on Erizon"
-msgstr "Продукти на Erizon"
-
-#: templates/all_products.html:51
-msgid "Find exactly what you need."
-msgstr "Знайдіть саме те, що вам потрібно."
-
-#: templates/all_products.html:59
-msgid "Show Filters"
-msgstr "Показати фільтри"
-
-#: templates/all_products.html:72
+#: templates/all_products.html:355 templates/all_products.html:371
+#: templates/all_products.html:380 templates/all_products.html:591
 msgid "Filters"
 msgstr "Фільтри"
 
-#: templates/all_products.html:74
+#: templates/all_products.html:377 templates/all_products.html:567
+#: templates/all_products.html:639
 msgid "Clear all"
 msgstr "Очистити все"
 
-#: templates/all_products.html:87
+#: templates/all_products.html:407
 msgid "Sort By"
 msgstr "Сортувати За"
 
-#: templates/all_products.html:94
+#: templates/all_products.html:418
 msgid "Newest"
 msgstr "Новiшими"
 
-#: templates/all_products.html:98 templates/my_products.html:85
+#: templates/all_products.html:423 templates/my_products.html:85
 msgid "Most Viewed"
 msgstr "Найпопулярніше"
 
-#: templates/all_products.html:102
+#: templates/all_products.html:428
 msgid "Best Sellers"
 msgstr "Лідерами Продажів"
 
-#: templates/all_products.html:113
+#: templates/all_products.html:441
 msgid "Price Range"
 msgstr "Ціновий діапазон"
 
-#: templates/all_products.html:120
+#: templates/all_products.html:453
 msgid "Min"
 msgstr "Мін"
 
-#: templates/all_products.html:125
+#: templates/all_products.html:458
 msgid "Max"
 msgstr "Макс"
 
-#: templates/all_products.html:128
+#: templates/all_products.html:462
 msgid "Apply Price"
 msgstr "Застосувати ціну"
 
-#: templates/all_products.html:137
+#: templates/all_products.html:475 templates/all_products.html:489
 msgid "Brands"
 msgstr "Марки"
 
-#: templates/all_products.html:161
+#: templates/all_products.html:503 templates/all_products.html:548
+msgid "Show more"
+msgstr "Показати більше"
+
+#: templates/all_products.html:503 templates/all_products.html:548
+msgid "Show less"
+msgstr "Згорнути"
+
+#: templates/all_products.html:520 templates/all_products.html:534
 msgid "Categories"
 msgstr "Категорія"
 
-#: templates/all_products.html:191 templates/base.html:26
+#: templates/all_products.html:570
+msgid "Apply Filters"
+msgstr "Застосувати фільтри"
+
+#: templates/all_products.html:607
+msgid "All"
+msgstr "Всі"
+
+#: templates/all_products.html:631
+msgid "Products on Erizon"
+msgstr "Продукти на Erizon"
+
+#: templates/all_products.html:634
+msgid "Find exactly what you need."
+msgstr "Знайдіть саме те, що вам потрібно."
+
+#: templates/all_products.html:649 templates/all_products.html:734
+#: templates/base.html:26
 msgid "Loading..."
 msgstr "Завантаження..."
 
-#: templates/all_products.html:217 templates/my_products.html:157
+#: templates/all_products.html:687 templates/my_products.html:157
 msgid "in stock"
 msgstr "в наявності"
 
-#: templates/all_products.html:222
+#: templates/all_products.html:692
 msgid "Only"
 msgstr "Тільки"
 
-#: templates/all_products.html:222
+#: templates/all_products.html:692
 msgid "left"
 msgstr "залишилось"
 
-#: templates/all_products.html:227
+#: templates/all_products.html:697
 msgid "Out of stock"
 msgstr "Немає в наявності"
 
-#: templates/all_products.html:243
+#: templates/all_products.html:719
 msgid "No products found."
 msgstr "Продукти не знайдено."
 
-#: templates/all_products.html:244
+#: templates/all_products.html:721
 msgid "Clear Filters"
 msgstr "Очистити фільтри"
 
-#: templates/all_products.html:253
+#: templates/all_products.html:733 templates/all_products.html:737
 msgid "Load More"
 msgstr "Завантажити більше"
 
-#: templates/all_products.html:272
+#: templates/all_products.html:756
 msgid "Recently Viewed"
 msgstr "Нещодавно переглянуто"
 

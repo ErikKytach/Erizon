@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-21 10:26+0000\n"
+"POT-Creation-Date: 2026-12-22 23:47+0000\n"
 "PO-Revision-Date: 2026-08-06 20:12+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: German <de@li.org>\n"
@@ -137,7 +137,9 @@ msgstr "Ups! Seite nicht gefunden"
 msgid ""
 "The page you are looking for might have been removed, had its name changed, "
 "or is temporarily unavailable."
-msgstr "Die von Ihnen gesuchte Seite wurde möglicherweise entfernt, umbenannt oder ist vorübergehend nicht verfügbar."
+msgstr ""
+"Die von Ihnen gesuchte Seite wurde möglicherweise entfernt, umbenannt oder "
+"ist vorübergehend nicht verfügbar."
 
 #: templates/404.html:23
 msgid "Back to Home"
@@ -155,7 +157,10 @@ msgstr "Interner Serverfehler"
 msgid ""
 "Something went wrong on our end. Our team has been notified and we are "
 "working to fix the issue. Please try again in a few minutes."
-msgstr "Auf unserer Seite ist etwas schiefgelaufen. Unser Team wurde benachrichtigt und wir arbeiten daran, das Problem zu beheben. Bitte versuchen Sie es in wenigen Minuten noch einmal."
+msgstr ""
+"Auf unserer Seite ist etwas schiefgelaufen. Unser Team wurde benachrichtigt "
+"und wir arbeiten daran, das Problem zu beheben. Bitte versuchen Sie es in "
+"wenigen Minuten noch einmal."
 
 #: templates/500.html:24
 msgid "Go to Home"
@@ -331,99 +336,114 @@ msgstr "Produkte durchsuchen"
 msgid "All Products"
 msgstr "Alle Produkte"
 
-#: templates/all_products.html:48
-msgid "Products on Erizon"
-msgstr "Produkte auf Erizon"
-
-#: templates/all_products.html:51
-msgid "Find exactly what you need."
-msgstr "Finden Sie genau das, was Sie brauchen."
-
-#: templates/all_products.html:59
-msgid "Show Filters"
-msgstr "Filter anzeigen"
-
-#: templates/all_products.html:72
+#: templates/all_products.html:355 templates/all_products.html:371
+#: templates/all_products.html:380 templates/all_products.html:591
 msgid "Filters"
 msgstr "Filter"
 
-#: templates/all_products.html:74
+#: templates/all_products.html:377 templates/all_products.html:567
+#: templates/all_products.html:639
 msgid "Clear all"
 msgstr "Alles zurücksetzen"
 
-#: templates/all_products.html:87
+#: templates/all_products.html:407
 msgid "Sort By"
 msgstr "Sortieren Nach"
 
-#: templates/all_products.html:94
+#: templates/all_products.html:418
 msgid "Newest"
 msgstr "Neuesten"
 
-#: templates/all_products.html:98 templates/my_products.html:85
+#: templates/all_products.html:423 templates/my_products.html:85
 msgid "Most Viewed"
 msgstr "Am häufigsten angesehen"
 
-#: templates/all_products.html:102
+#: templates/all_products.html:428
 msgid "Best Sellers"
 msgstr "Bestsellern"
 
-#: templates/all_products.html:113
+#: templates/all_products.html:441
 msgid "Price Range"
 msgstr "Preisklasse"
 
-#: templates/all_products.html:120
+#: templates/all_products.html:453
 msgid "Min"
 msgstr "Min"
 
-#: templates/all_products.html:125
+#: templates/all_products.html:458
 msgid "Max"
 msgstr "Max"
 
-#: templates/all_products.html:128
+#: templates/all_products.html:462
 msgid "Apply Price"
 msgstr "Preis anwenden"
 
-#: templates/all_products.html:137
+#: templates/all_products.html:475 templates/all_products.html:489
 msgid "Brands"
 msgstr "Marken"
 
-#: templates/all_products.html:161
+#: templates/all_products.html:503 templates/all_products.html:548
+msgid "Show more"
+msgstr "Mehr anzeigen"
+
+#: templates/all_products.html:503 templates/all_products.html:548
+msgid "Show less"
+msgstr "Weniger anzeigen"
+
+#: templates/all_products.html:520 templates/all_products.html:534
 msgid "Categories"
 msgstr "Kategorien"
 
-#: templates/all_products.html:191 templates/base.html:26
+#: templates/all_products.html:570
+msgid "Apply Filters"
+msgstr "Filter anwenden"
+
+#: templates/all_products.html:607
+msgid "All"
+msgstr "Alle"
+
+#: templates/all_products.html:631
+msgid "Products on Erizon"
+msgstr "Produkte auf Erizon"
+
+#: templates/all_products.html:634
+msgid "Find exactly what you need."
+msgstr "Finden Sie genau das, was Sie brauchen."
+
+#: templates/all_products.html:649 templates/all_products.html:734
+#: templates/base.html:26
 msgid "Loading..."
 msgstr "Wird geladen..."
 
-#: templates/all_products.html:217 templates/my_products.html:157
+#: templates/all_products.html:687 templates/my_products.html:157
 msgid "in stock"
 msgstr "Auf Lager"
 
-#: templates/all_products.html:222
+#: templates/all_products.html:692
 msgid "Only"
 msgstr "Nur"
 
-#: templates/all_products.html:222
+#: templates/all_products.html:692
 msgid "left"
 msgstr "übrig"
 
-#: templates/all_products.html:227
+#: templates/all_products.html:697
 msgid "Out of stock"
 msgstr "Ausverkauft"
 
-#: templates/all_products.html:243
+#: templates/all_products.html:719
 msgid "No products found."
 msgstr "Keine Produkte gefunden."
 
-#: templates/all_products.html:244
+#: templates/all_products.html:721
 msgid "Clear Filters"
 msgstr "Filter leeren"
 
-#: templates/all_products.html:253
+#: templates/all_products.html:733 templates/all_products.html:737
 msgid "Load More"
 msgstr "Mehr laden"
 
-#: templates/all_products.html:272
+#: templates/all_products.html:756
 msgid "Recently Viewed"
 msgstr "Zuletzt angesehen"
 
