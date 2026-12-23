@@ -290,6 +290,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Показываем лоадер при отправке ЛЮБОЙ формы
     document.addEventListener('submit', function(e) {
+        // Если отправку отменили (например, нажали "Отмена" в confirm()) — лоадер не показываем
+        if (e.defaultPrevented) return;
         if (e.target.getAttribute('target') === '_blank') return;
 
         // ИСКЛЮЧЕНИЕ: если у формы есть класс no-loader, не показываем лоадер
@@ -300,11 +302,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Показываем лоадер при клике на ЛЮБУЮ ссылку на сайте
     document.addEventListener('click', function(e) {
+        // Если клик отменён или открывается новая вкладка (Ctrl/Cmd/Shift + клик) — не показываем лоадер
+        if (e.defaultPrevented) return;
+        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+
         const link = e.target.closest('a');
         if (!link) return;
 
-        // ИСКЛЮЧЕНИЕ: если у ссылки есть класс no-loader, не показываем лоадер
-        if (link.classList.contains('no-loader')) return;
+        // ИСКЛЮЧЕНИЕ: если у ссылки есть класс no-loader или это скачивание файла, не показываем лоадер
+        if (link.classList.contains('no-loader') || link.hasAttribute('download')) return;
 
         const href = link.getAttribute('href');
 
@@ -319,11 +325,9 @@ document.addEventListener('DOMContentLoaded', function() {
         globalLoader.style.display = 'flex';
     });
 
-    // Скрываем лоадер, если пользователь нажал кнопку "Назад" в браузере (Back-Forward Cache)
-    window.addEventListener('pageshow', function(event) {
-        if (event.persisted || (performance.getEntriesByType("navigation")[0] && performance.getEntriesByType("navigation")[0].type === "back_forward")) {
-            globalLoader.style.display = 'none';
-        }
+    // Скрываем лоадер при возврате на страницу (включая Back-Forward Cache)
+    window.addEventListener('pageshow', function() {
+        globalLoader.style.display = 'none';
     });
 });
         // --- 2. СУЩЕСТВУЮЩИЕ СКРИПТЫ САЙТА ---
